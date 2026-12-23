@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>簡梓育雞蛋糕 — 夜市食神傳奇</title>
+  <meta name="description" content="從巷口大榕樹推車到世界食神殿堂！親手調配秘傳麵糊、爆漿內餡與十二款台灣經典造型烤模，打造《簡梓育雞蛋糕》傳奇。" />
+  <link rel="icon" type="image/jpeg" href="assets/icon.jpg" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <!-- Hidden preloaded artwork for canvas poster & fast rendering -->
+  <img id="preload-icon-img" src="assets/icon.jpg" alt="" style="display:none;" />
+  <img id="preload-hero-img" src="assets/hero.jpg" alt="" style="display:none;" />
+
+  <!-- Floating Toast Feedback -->
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- ======================================================================
+       Title Splash Screen
+       ====================================================================== -->
+  <section id="title-screen" class="title-screen">
+    <div class="title-hero-card">
+      <div class="title-hero-visual">
+        <img src="assets/hero.jpg" alt="簡梓育雞蛋糕夜市屋台主視覺" />
+        <div class="title-hero-gradient"></div>
+        <span class="title-lantern-tag">🏮 台灣夜市職人料理經營大作</span>
+      </div>
+      <div class="title-body">
+        <h1 class="title-logo">簡梓育雞蛋糕</h1>
+        <p class="title-sub">外酥內軟・邊邊最脆・百味爆漿食神傳奇</p>
+        <div id="title-save-summary" class="title-save-pill">
+          <span>🔥 第 1 天</span>
+          <span>｜</span>
+          <span>💰 $120</span>
+          <span>｜</span>
+          <span>⭐ 0 星</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-play" class="btn-primary-gold">🔥 掀開烤模・開始擺攤</button>
+          <button id="btn-story-intro" class="btn-secondary-wood">📖 阿公的鑄鐵模（序章故事）</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       Main Application Shell
+       ====================================================================== -->
+  <div class="app-shell" id="game-workspace">
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="hud-stats-group">
+        <div class="hud-pill coins" title="營業金幣">
+          <span>💰</span>
+          <span id="hud-coins">120</span>
+        </div>
+        <div class="hud-pill tokens" title="金蛋扭蛋代幣">
+          <span>🌟</span>
+          <span id="hud-tokens">3</span>
+        </div>
+        <div class="hud-pill stars" title="章節總星數">
+          <span>⭐</span>
+          <span id="hud-stars">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right-group">
+        <div id="hud-timer" class="hud-timer-badge">第 1 天・準備中</div>
+        <button id="btn-share-poster" class="hud-icon-btn" aria-label="榮譽攤主戰績海報" title="曬攤位戰績海報">📸</button>
+        <button id="btn-open-settings" class="hud-icon-btn" aria-label="遊戲設定" title="設定與存檔">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main Tab Views -->
+    <main class="main-content-area">
+      <!-- TAB 1: Main Night-Market Stall & Cast-Iron Grill -->
+      <section id="tab-stall" class="tab-view active">
+        <div class="stall-layout">
+          <!-- Left / Top: Live Night-Market Street Stage & Queue -->
+          <div class="stage-left-pane">
+            <div class="stage-container">
+              <canvas id="stage-canvas"></canvas>
+              <div class="stage-top-bar">
+                <button id="btn-stage-chapter" class="chapter-tag-pill">
+                  <span id="stage-chapter-label">🌳 巷口榕樹下小學攤</span>
+                  <span>▾</span>
+                </button>
+                <div id="boss-score-banner" class="boss-score-banner" style="display:none;">
+                  ⚔️ 梓育 0 : 0 關主
+                </div>
+              </div>
+
+              <!-- Live Customer Order Queue -->
+              <div id="customer-queue" class="customer-queue"></div>
+
+              <!-- Between-Day / Boss / Zen Mode Controls -->
+              <div id="day-control-overlay" class="day-control-overlay">
+                <button id="btn-whisk-prep" class="btn-stage-action whisk-prep">🥣 打蛋備料</button>
+                <button id="btn-zen-mode" class="btn-stage-action whisk-prep">♾️ 自由烤</button>
+                <button id="btn-challenge-boss" class="btn-stage-action boss-pk">⚔️ 食神PK</button>
+                <button id="btn-start-day" class="btn-stage-action start-day">🔥 開張營業</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right / Bottom: Fever Bar, Cast-Iron Grill, Warming Tray & Ingredients -->
+          <div class="kitchen-right-pane">
+            <div class="fever-mold-strip">
+              <div class="fever-meter-wrap">
+                <span id="fever-label" class="fever-label">🔥 狂熱</span>
+                <div class="fever-track">
+                  <div id="fever-fill" class="fever-fill"></div>
+                </div>
+                <span id="combo-badge" class="combo-badge">0 連擊</span>
+              </div>
+              <button id="btn-pick-mold" class="mold-selector-btn">
+                <span id="active-mold-text">🥚 梅花蛋模</span>
+                <span>▾</span>
+              </button>
+            </div>
+
+            <div class="kitchen-workstation">
+              <!-- Cast-Iron Grill Grid -->
+              <div id="grill-grid" class="grill-iron-plate slots-4"></div>
+
+              <!-- Kraft Paper Bag Warming Tray -->
+              <div class="warming-tray-bar">
+                <div class="tray-title">🛍️ 保溫袋<br/><span id="tray-count-text" style="color:var(--gold-bright);">0/3</span></div>
+                <div id="tray-slots-row" class="tray-slots-row"></div>
+              </div>
+            </div>
+
+            <!-- Tactile Ingredient Selection Dock -->
+            <div class="ingredient-dock">
+              <div class="ing-row">
+                <span class="ing-row-label">麵糊</span>
+                <div id="batter-row" class="ing-scroll"></div>
+              </div>
+              <div class="ing-row">
+                <span class="ing-row-label">內餡</span>
+                <div id="filling-row" class="ing-scroll"></div>
+              </div>
+              <div class="ing-row">
+                <span class="ing-row-label">撒料</span>
+                <div id="topping-row" class="ing-scroll"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Chapters Tour & Culinary Boss PK -->
+      <section id="tab-chapters" class="tab-view">
+        <div class="scroll-page">
+          <div class="page-banner">
+            <div>
+              <h2>🗺️ 台灣六大夜市巡迴＆食神踢館戰</h2>
+              <p>累積營業星數解鎖新據點，擊敗各地食神關主奪取傳說級造型鑄鐵模！</p>
+            </div>
+          </div>
+          <div id="chapters-list" class="card-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Jian Ziyu Workshop (Upgrades, Stall Carts, Staff, Unlocks) -->
+      <section id="tab-workshop" class="tab-view">
+        <div class="scroll-page">
+          <div class="page-banner">
+            <div>
+              <h2>🛠️ 簡梓育雞蛋糕研發工坊</h2>
+              <p id="workshop-passive-info">升級爐火設備、改裝旗艦餐車、聘請得力助手與外送車隊！</p>
+            </div>
+          </div>
+          <div id="workshop-subtabs" class="subtab-pills">
+            <button class="subtab-btn active" data-wtab="upgrades">🔥 烤爐設備</button>
+            <button class="subtab-btn" data-wtab="staff">🧑‍🍳 夥伴＆店貓</button>
+            <button class="subtab-btn" data-wtab="stalls">🚚 攤車進化</button>
+            <button class="subtab-btn" data-wtab="unlocks">🥣 食材＆烤模</button>
+          </div>
+          <div id="workshop-list" class="card-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Golden Egg Gacha & Mini-Games Arcade -->
+      <section id="tab-arcade" class="tab-view">
+        <div class="scroll-page">
+          <div class="page-banner">
+            <div>
+              <h2>🎰 夜市復古金蛋扭蛋機＆後場小遊戲</h2>
+              <p>轉動扭蛋抽取稀有造型烤模與秘傳食譜，或玩小遊戲賺取外快與當日麵糊加成！</p>
+            </div>
+          </div>
+          <div id="arcade-content" class="card-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Encyclopedia (24 Signature Recipes, Molds, Customers, Achievements) -->
+      <section id="tab-codex" class="tab-view">
+        <div class="scroll-page">
+          <div class="page-banner">
+            <div>
+              <h2>📖 《梓育百味烤譜》＆榮譽成就殿堂</h2>
+              <p id="codex-summary-text">研發特殊「麵糊＋內餡＋造型模」組合，解鎖永久全攤位加成！</p>
+            </div>
+            <button id="btn-codex-poster" class="btn-card-buy" style="flex-shrink:0;">📸 戰績證書</button>
+          </div>
+          <div id="codex-subtabs" class="subtab-pills">
+            <button class="subtab-btn active" data-ctab="recipes">📜 百味烤譜</button>
+            <button class="subtab-btn" data-ctab="achievements">🏆 傳奇成就</button>
+            <button class="subtab-btn" data-ctab="molds">👑 造型烤模</button>
+            <button class="subtab-btn" data-ctab="customers">🏮 夜市常客</button>
+          </div>
+          <div id="codex-list" class="card-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="主選單">
+      <button class="nav-tab active" data-tab="stall">
+        <span class="nav-ico">🔥</span>
+        <span>攤位營業</span>
+      </button>
+      <button class="nav-tab" data-tab="chapters">
+        <span class="nav-ico">🗺️</span>
+        <span>台灣巡迴</span>
+      </button>
+      <button class="nav-tab" data-tab="workshop">
+        <span class="nav-ico">🛠️</span>
+        <span>梓育工坊</span>
+        <span id="nav-dot-workshop" class="nav-dot"></span>
+      </button>
+      <button class="nav-tab" data-tab="arcade">
+        <span class="nav-ico">🎰</span>
+        <span>扭蛋小遊戲</span>
+        <span id="nav-dot-arcade" class="nav-dot"></span>
+      </button>
+      <button class="nav-tab" data-tab="codex">
+        <span class="nav-ico">📖</span>
+        <span>百味圖鑑</span>
+        <span id="nav-dot-codex" class="nav-dot"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ======================================================================
+       Universal Modal Dialog & Mini-Game Arena
+       ====================================================================== -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-box" class="modal-box"></div>
+  </div>
+
+  <script src="js/bridge.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/minigames.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

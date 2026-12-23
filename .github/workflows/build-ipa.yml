@@ -1,0 +1,84 @@
+name: Build JianZiyuEggCake iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build & Package 簡梓育雞蛋糕 iOS/iPadOS .ipa
+    runs-on: macos-15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Generate Xcode Project via XcodeGen
+        run: |
+          if ! command -v xcodegen &> /dev/null; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Compile Universal iOS/iPadOS App Bundle (Release arm64)
+        run: |
+          xcodebuild \
+            -project JianZiyuEggCake.xcodeproj \
+            -scheme JianZiyuEggCake \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package & Ad-Hoc Sign JianZiyuEggCake.ipa
+        run: |
+          APP_PATH="${RUNNER_TEMP}/DerivedData/Build/Products/Release-iphoneos/JianZiyuEggCake.app"
+          test -d "${APP_PATH}"
+          test -f "${APP_PATH}/JianZiyuEggCake"
+          test -f "${APP_PATH}/WebRoot/index.html"
+          test -f "${APP_PATH}/WebRoot/js/game.js"
+
+          mkdir -p "${RUNNER_TEMP}/ipa_stage/Payload"
+          cp -R "${APP_PATH}" "${RUNNER_TEMP}/ipa_stage/Payload/JianZiyuEggCake.app"
+          codesign --force --deep --sign - "${RUNNER_TEMP}/ipa_stage/Payload/JianZiyuEggCake.app"
+
+          (cd "${RUNNER_TEMP}/ipa_stage" && ditto -c -k --sequesterRsrc --keepParent Payload "${GITHUB_WORKSPACE}/JianZiyuEggCake.ipa")
+          ls -lh "${GITHUB_WORKSPACE}/JianZiyuEggCake.ipa"
+
+      - name: Upload JianZiyuEggCake.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JianZiyuEggCake-iOS-IPA
+          path: JianZiyuEggCake.ipa
+          if-no-files-found: error
+
+      - name: Publish JianZiyuEggCake.ipa to GitHub Releases
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "簡梓育雞蛋糕 v1.0.${{ github.run_number }} (iOS / iPadOS 原生通用版 .ipa)"
+          body: |
+            ### 🏮《簡梓育雞蛋糕：夜市食神傳奇》iOS / iPadOS 安裝包 (`.ipa`)
+            - **核心鑄鐵烘烤體驗**：6 款秘傳麵糊 × 8 款爆漿流心內餡 × 5 款靈魂撒料 × 12 款台灣經典造型烤模（含梅花蛋、貓掌肉球、懷舊小手槍、珍奶手搖杯、台灣黑熊、歐兜邁機車、九份天燈與「簡梓育至尊皇冠金模」）。
+            - **六大巡迴夜市＆食神踢館 Boss 戰**：從巷口榕樹下小學攤一路征戰寧夏夜市、逢甲戰區、九份紅燈籠雨夜、台南府城廟口煙火祭至世界食神殿堂。
+            - **豐富周邊玩法**：復古金蛋扭蛋機、24 道《梓育百味烤譜》研發圖鑑、雙互動小遊戲（《秘傳黃金打蛋術》＆《梓育小綿羊產地直送》）、4 位得力夥伴與招財店貓阿圓（含離線外送車隊收益）、一鍵匯出高清榮譽戰績證書。
+            - **原生 iOS 整合**：支援 iPhone / iPad 通用 120Hz ProMotion、100% 離線秒開、`CoreHaptics` 鑄鐵翻模觸覺震動回饋、原生 `Application Support` 永久存檔保護與系統分享選單。
+
+            #### 📲 安裝方式
+            請下載下方 **`JianZiyuEggCake.ipa`**，並透過 **SideStore / AltStore / Sideloadly / Feather / TrollStore** 自簽安裝至 iPhone 或 iPad（iOS / iPadOS 16.0 或以上）。
+          files: JianZiyuEggCake.ipa
+          make_latest: true
