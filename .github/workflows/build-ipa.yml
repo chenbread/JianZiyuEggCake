@@ -11,12 +11,12 @@ permissions:
 jobs:
   build-ipa:
     name: Build & Package 簡梓育雞蛋糕 iOS/iPadOS .ipa
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16
+      - name: Select Default Xcode
         run: |
           sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           xcodebuild -version
